@@ -1,6 +1,8 @@
 # Custom Lunar Lander — PPO Agent
 
-A reinforcement learning agent trained with **PPO** (Proximal Policy Optimisation) to land on a **randomised landing pad** in a modified Gymnasium LunarLander environment.
+A PPO agent trained to land on a pad that moves between episodes. The [custom Gymnasium environment](envs/custom_lunar_lander.py) rebuilds the terrain, gives the agent the pad coordinates, and shapes the reward around the actual landing zone. A [finite-fuel wrapper](envs/finite_fuel_wrapper.py) limits thruster use.
+
+A trained checkpoint comes with the project, so the demo starts without a training run. The [evaluation script](evaluate.py) compares it with a random policy and reports performance by pad position.
 
 **Team G2** · Rodrigo Ribeiro, Lucas Alfonsi, Nuno Fernandes.
 
@@ -183,35 +185,11 @@ After training (or with `--evaluate`), a **50-episode evaluation** runs automati
 
 1. **Mean Return ± Std** — primary performance metric
 2. **Landing Success Rate (%)** — soft landing + solved (reward ≥ 200)
-3. **Success Rate per Pad Chunk** — proves the agent generalises across pad positions
+3. **Success Rate per Pad Chunk** — shows how performance varies with pad position
 4. **Improvement over Random Baseline** — quantifies how much better the agent is
-5. **Learning Curve** — reward over training timesteps (from TensorBoard data)
+5. **Learning Curve** — reward over training timesteps from the evaluation callback logs
 
-Example output:
-
-```
-════════════════════════════════════════════════════════════
-  EVALUATION REPORT
-════════════════════════════════════════════════════════════
-
-  1) MEAN RETURN ± STD
-     Agent  :    245.12 ± 38.50   (median 258.30)
-     Random :   -189.80 ± 96.12   (median -158.90)
-
-  2) LANDING SUCCESS RATE
-     Soft landing (reward > 0) :   92.0%
-     Solved (reward ≥ 200)     :   78.0%
-
-  3) SUCCESS RATE PER PAD CHUNK
-     Chunk     Episodes   MeanReward   Success%
-     2                5       238.10      80.0%
-     3                8       252.30      87.5%
-     4               10       261.40      90.0%
-     ...
-
-  4) IMPROVEMENT OVER RANDOM BASELINE
-     Improvement : 2.29×
-```
+In a three-episode smoke test, the bundled agent scored above 200 in all three episodes and averaged **327.23** return. A separate three-episode run with the random policy averaged **−161.95**. Use the default 50 episodes for a broader comparison.
 
 ---
 
