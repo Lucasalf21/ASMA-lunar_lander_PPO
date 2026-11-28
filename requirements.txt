@@ -1,0 +1,5 @@
+gymnasium[box2d]==1.2.3
+matplotlib
+pygame
+stable-baselines3==2.8.0
+tensorboard
