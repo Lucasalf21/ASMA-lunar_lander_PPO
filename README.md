@@ -17,6 +17,10 @@ A trained checkpoint comes with the project, so the demo starts without a traini
 
 ---
 
+## Experimental results
+
+The [project presentation](ASMA_G2_project2_presentation.pdf) reports a comparison of PPO hyperparameters over three training seeds (0, 42 and 99), using 50 evaluation episodes. One configuration (2,048 rollout steps, batch size 64, learning rate 0.001, entropy coefficient 0.05) achieved mean return **208.11 ± 47.92** and a solved rate of **48% ± 14%** across seeds. These historical team results illustrate the variability between training runs; they do not establish that every configuration reliably solves the environment.
+
 ## Setup
 
 Use Python 3.12. The install command uses the Gymnasium and Stable-Baselines3 versions recorded in the bundled checkpoint. The project also needs Box2D and Pygame. On Ubuntu or Debian, install `build-essential` and `swig` if Box2D needs to build from source.
@@ -69,6 +73,7 @@ See the [project presentation](ASMA_G2_project2_presentation.pdf).
 | `--no-display` | off | Run headless (no render window) — use for remote servers |
 | `--continue` | off | Continue training from an existing model instead of starting fresh |
 | `--eval-episodes N` | `50` | Number of episodes for the comprehensive evaluation |
+| `--baseline TAG` | *(random)* | Compare with a previously trained model selected by its config tag in the same environment |
 
 ### Hyperparameters (for benchmarking)
 
@@ -118,7 +123,7 @@ python main.py --evaluate --no-display --n-steps 1024 --batch-size 128 --lr 1e-3
 python main.py --evaluate --no-display --eval-episodes 100
 
 # Evaluate a model at a specific path
-python main.py --evaluate --model-path models/ns1024_bs128_lr1e-03_ec0.05/model
+python main.py --evaluate --model-path models/ns1024_bs128_lr1e-03_ec0.05_s42/model
 ```
 
 ### Comparing Runs with TensorBoard
@@ -132,22 +137,22 @@ tensorboard --logdir tensorboard/
 
 ## Hyperparameter Benchmarking
 
-Each combination of hyperparameters generates a unique **config tag** (e.g. `ns1024_bs128_lr1e-03_ec0.05_decay`) that is used to organise all outputs automatically:
+Each combination of hyperparameters generates a unique **config tag** (e.g. `ns1024_bs128_lr1e-03_ec0.05_decay_s42`) that is used to organise all outputs automatically:
 
 ```
 models/
-├── ns2048_bs64_lr3e-04_ec0.01/          # Default config
+├── ns2048_bs64_lr3e-04_ec0.01_s42/          # Default config
 │   ├── model.zip                        # Trained model
 │   ├── best_model/                      # Best checkpoint (by eval reward)
 │   ├── checkpoints/                     # Periodic checkpoints
 │   └── eval_logs/evaluations.npz        # EvalCallback data (learning curve)
-├── ns1024_bs128_lr1e-03_ec0.05/         # Custom config
+├── ns1024_bs128_lr1e-03_ec0.05_s42/         # Custom config
 │   └── ...
-├── ns2048_bs64_lr3e-04_ec0.01_decay/    # With LR decay
+├── ns2048_bs64_lr3e-04_ec0.01_decay_s42/    # With LR decay
 │   └── ...
 
 logs/
-├── ns2048_bs64_lr3e-04_ec0.01/          # Matching eval outputs
+├── ns2048_bs64_lr3e-04_ec0.01_s42/          # Matching eval outputs
 │   ├── evaluation_report_*.txt          # Human-readable report
 │   ├── evaluation_report_*.json         # Machine-readable metrics
 │   ├── episode_actions_*.json           # Step-by-step episode data
@@ -157,8 +162,8 @@ logs/
 │       └── learning_curve_*.png         # Reward over training timesteps
 
 tensorboard/
-├── ns2048_bs64_lr3e-04_ec0.01/          # TensorBoard logs per config
-├── ns1024_bs128_lr1e-03_ec0.05/
+├── ns2048_bs64_lr3e-04_ec0.01_s42/          # TensorBoard logs per config
+├── ns1024_bs128_lr1e-03_ec0.05_s42/
 └── ...
 ```
 
@@ -187,9 +192,9 @@ After training (or with `--evaluate`), a **50-episode evaluation** runs automati
 2. **Landing Success Rate (%)** — soft landing + solved (reward ≥ 200)
 3. **Success Rate per Pad Chunk** — shows how performance varies with pad position
 4. **Improvement over Random Baseline** — quantifies how much better the agent is
-5. **Learning Curve** — reward over training timesteps from the evaluation callback logs
+5. **Learning Curve** — reward over training timesteps when the evaluation callback logs are available
 
-In a three-episode smoke test, the bundled agent scored above 200 in all three episodes and averaged **327.23** return. A separate three-episode run with the random policy averaged **−161.95**. Use the default 50 episodes for a broader comparison.
+In a previously documented three-episode smoke test, the bundled agent scored above 200 in all three episodes and averaged **327.23** return. A separate three-episode run with the random policy averaged **−161.95**. The smoke test demonstrates basic checkpoint functionality, not robust performance. Use the default 50 episodes for a broader comparison.
 
 ---
 
@@ -202,7 +207,8 @@ The [`CustomLunarLander`](envs/custom_lunar_lander.py) extends Gymnasium's `Luna
 | **Random pad position** | Landing pad spawns in chunk 2–8 each episode |
 | **10-dim observation** | Original 8 dims + normalised pad x/y position |
 | **Corrective shaping** | Fixes parent's reward to point at pad, not screen centre |
-| **Precision bonus** | +40 Gaussian bonus for landing exactly on pad centre |
+| **Precision bonus** | Up to +40 Gaussian reward for landing close to the pad centre |
+| **Finite fuel** | 4,000 fuel units; main and side thrusters consume 12 and 7 respectively, and thrust is disabled when fuel runs out |
 | **Robust crash detection** | Uses `game_over` physics flag instead of reward threshold |
 
 ### Observation Space (10 dimensions)
